@@ -43,3 +43,4 @@ node qa/run.mjs   # 問題（18種類×3000問：選び肢・答えは1つ・答
 - CI の部品は shared-workflows の共通部品を呼ぶ。リポジトリ側の .github/workflows には呼び出しと設定値だけを書く。
 - 画面のあるページは、目的ごとに `screens.js`（shared-workflows の `template/screens/screens.js`）で # の画面に分け、1ページに全部を積まない（`routines/ui-rules.md` U10〜U12）。
 - Claude 以外の AI・人が作業するときは、shared-workflows の `routines/tool-map.md` と `routines/without-claude.md` を読む。
+- 2027-01-02 から上級の種類は前の日と重ならないよう回して選ぶ（`hardPick`。5種類から3つをでたらめに選ぶと前の日と6割重なったため。足りない種類は「ふつう」から1つ足す。今日のむずかしい1問は上級の3種類のほかから選ぶ）。それより前の日の問題は変えない。QA が3年分で見る。
