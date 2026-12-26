@@ -100,6 +100,13 @@ const FACT = { kakuritsu: "約70%", chushin: "台風の中心", soto3: "10回に
   // 1問目だけでなく、いくつかの日の5問と上級3問の全部（種類と言い方・選び肢の印）を見る（種類や言い方を足すと、全部の日の問題が変わるため。shigaisen-yomi #1 の CodeRabbit）
   const snap = ["2026-11-27", "2026-11-28", "2027-01-01"].map((d) => [...G.dailyTags(d), ...G.hardTags(d)].map((t) => { const P = G.make(t); return `${P.kind}:${P.v}:${P.opts.join("/")}`; }).join(",")).join(";");
   check("過去の日（2026-11-27・11-28・2027-01-01）の5問と上級3問が作ったときのまま（種類・言い方を足す・並べ替える・消すと変わる）", snap === PINS, snap);
+  // 「とは限らない」は正解にしか入っていなかった（100%・言葉だけで当たる。2026-12-26）。2027-01-02 の日と練習から、まちがいにも入れる。過去の日は変えない
+  {
+    const cue = (tags) => { let n = 0, y = 0; for (const t of tags) { const P = G.make(t); for (const o of P.opts) if (o.includes("とは限らない")) { n++; if (o === P.ans) y++; } } return { n, y }; };
+    const days = (from, k) => Array.from({ length: k }, (_, i) => new Date(Date.parse(from) + i * 864e5).toISOString().slice(0, 10)).flatMap((d) => [...G.dailyTags(d), ...G.hardTags(d)]);
+    const old = cue([...days("2026-11-13", 45), ...days("2026-12-01", 30)].filter((t) => t.startsWith("sen|"))), nw = cue([...days("2027-01-02", 150), ...Array.from({ length: 300 }, (_, i) => `sen|p${i}`)]);
+    check("「とは限らない」を含む選び肢の正解の割合：過去の日は今までのまま（100%）・2027-01-02 から練習も含めでたらめ（28%）に近づく（でたらめ＋30ポイント以内）", old.n > 0 && old.y === old.n && nw.n >= 30 && nw.y / nw.n <= 0.28 + 0.3, `過去 ${old.y}/${old.n}・これから ${nw.y}/${nw.n}`);
+  }
   // 手がかりで当たらない（shared-workflows scripts/game-fun.mjs の目安。2026-12-22 事実の問題で正解だけ長い 43%・数の選び肢3択は正解が真ん中 64%、種類によっては4択でいつも端・いつも真ん中だった）
   {
     let all = 0, long = 0, mid = 0, nn = 0; const worst = [];
