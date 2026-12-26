@@ -27,6 +27,11 @@
   // part:ri:begin（shared-workflows の template/parts/data/ri.js の写し。ここでは直さない。node scripts/sync-template.mjs で写す）
   const ri = (R, a, b) => a + Math.floor(R() * (b - a + 1));
   // part:ri:end
+  // part:freshTag:begin（shared-workflows の template/parts/data/freshTag.js の写し。ここでは直さない。node scripts/sync-template.mjs で写す）
+  function freshTag(tag, from) { const m = /\|(\d{4}-\d\d-\d\d):/.exec(String(tag || "")); return !m || m[1] >= from; }
+  // part:freshTag:end
+  // 2027-01-02 の日と練習から、まちがいの選び肢にも「とは限らない」を入れる（正解の選び肢の100%に入っていて、言葉だけで当たった）。過去の日の問題は変えない
+  const CUE_FROM = "2027-01-02";
   // part:shuffle:begin（shared-workflows の template/parts/data/shuffle.js の写し。ここでは直さない。node scripts/sync-template.mjs で写す）
   function shuffle(R, a) { const b = a.slice(); for (let i = b.length - 1; i > 0; i--) { const j = ri(R, 0, i); [b[i], b[j]] = [b[j], b[i]]; } return b; }
   // part:shuffle:end
@@ -119,13 +124,13 @@
   const T = (id, lv, name, look, o) => ({ id, lv, a: 0, ans: "", grp: "scene", col: "scene", name, look, key: "", why: "", src: ["joho", "yougo"], make: scene(o), o });
 
   // 決まりの問題。ans：答え、ws：まちがいの選び肢の候補（やさしいは2つ、ほかは3つ使う）、sit：問いの言い方
-  function fact(col, sit, ans, ws) {
-    return (R, lv) => {
-      const si = ri(R, 0, sit.length - 1), ds = pickN(R, ws, lv === 0 ? 2 : 3);
-      return { type: "fact", media: MEDIA[col], q: sit[si], opts: shuffle(R, [ans, ...ds]), ans, rev: false, v: `${si}:${ds.map((x) => ws.indexOf(x)).join(".")}` };
+  function fact(col, sit, ans, ws, wsFresh) {
+    return (R, lv, fresh) => {
+      const pool = fresh && wsFresh ? [...ws, ...wsFresh] : ws, si = ri(R, 0, sit.length - 1), ds = pickN(R, pool, lv === 0 ? 2 : 3);
+      return { type: "fact", media: MEDIA[col], q: sit[si], opts: shuffle(R, [ans, ...ds]), ans, rev: false, v: `${si}:${ds.map((x) => pool.indexOf(x)).join(".")}` };
     };
   }
-  const F = (id, lv, col, src, name, look, key, why, sit, ans, ws) => ({ id, lv, a: -1, ans, grp: null, col, name, look, key, why, src, make: fact(col, sit, ans, ws) });
+  const F = (id, lv, col, src, name, look, key, why, sit, ans, ws, wsFresh) => ({ id, lv, a: -1, ans, grp: null, col, name, look, key, why, src, make: fact(col, sit, ans, ws, wsFresh) });
 
   const KINDS = [
     // ---- やさしい ----
@@ -152,7 +157,9 @@
       ["暴風警戒域とは？", "予報円の外側を囲む赤い線の中は？", "地図の赤い線（暴風警戒域）が示すのは？"], "暴風域に入るおそれのある範囲", ["台風の中心が必ず通る一本の道", "雨がもうやんで安全になった範囲", "風がまったくふかず静かな範囲", "台風が生まれた南の海の場所"]),
     F("sen", 1, "kimari", ["joho"], "中心を結んだ線の上を進むとは限らない", "線は予報円の中心をつないだだけです。", "台風の中心が必ずしもこの線に沿って進むわけではない。",
       "気象庁の説明では、予報円の中心を結んだ線を表示できますが、台風の中心が必ずしもこの線に沿って進むわけではありません。",
-      ["予報円の中心を結んだ線。台風の中心は？", "予報円の真ん中をつないだ線について、正しいのは？", "円の中心を結んだ点線の上を、台風は進む？"], "この線の上を進むとは限らない", ["必ずこの線の上を進む", "この線より東は通らない", "この線から100km以上は外れない", "線の上だけが風が強い"]),
+      ["予報円の中心を結んだ線。台風の中心は？", "予報円の真ん中をつないだ線について、正しいのは？", "円の中心を結んだ点線の上を、台風は進む？"], "この線の上を進むとは限らない", ["必ずこの線の上を進む", "この線より東は通らない", "この線から100km以上は外れない", "線の上だけが風が強い"],
+      // 2027-01-02 から、まちがいにも「とは限らない」を入れる（正解の「この線の上を進むとは限らない」だけが言い回しで当たらないように）
+      ["この線の上を進むとは限らないが、線より東は通らない", "線から外れるとは限らず、予報円の中ではいつも線の上を進む", "線の上を進むとは限らないが、線から100km以上は外れない", "円の外に出るとは限らないので、線の上だけを見ていれば備えは足りる"]),
     // ---- むずかしい ----
     T("kazu100", 2, "100本の台風", "7割のあたりの数です。", { ns: [50, 100], k: 1, hrs: HRS }),
     T("nibai", 2, "半径2倍の円", "半径2倍でも、割合は2倍になりません。", { ns: [20, 30], k: 2, hrs: [24, 48] }),
@@ -182,7 +189,7 @@
   function make(tag) {
     const [kind] = String(tag).split("|"), k = Object.prototype.hasOwnProperty.call(BY, kind) ? BY[kind] : null;
     if (!k) return null;
-    const p = k.make(rng(seedOf(tag)), k.lv);
+    const p = k.make(rng(seedOf(tag)), k.lv, freshTag(tag, CUE_FROM));
     const P = { tag, kind, lv: k.lv, name: k.name, look: k.look, key: k.key, why: k.why, grp: null, src: k.src.map((s) => SRC[s]), ...p };
     P.gwhy = P.grp ? GRP_WHY[P.grp] : "";
     P.ask2 = P.grp ? ASK[P.grp] : "";
